@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sampler = MacmonSampler(store: store)
         sampler.start()
 
-        statusItem = NSStatusBar.system.statusItem(withLength: 112)
+        statusItem = NSStatusBar.system.statusItem(withLength: 88)
         configureStatusItemView()
         statusItem.button?.target = self
         statusItem.button?.action = #selector(togglePopover)
@@ -66,7 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             [makeCell("GPU", emphasized: true), makeCell("—%"), makeCell("—°")]
         ])
         grid.rowSpacing = 0
-        grid.columnSpacing = 5
+        grid.columnSpacing = 2
         grid.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(grid)
         NSLayoutConstraint.activate([
@@ -90,7 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         field.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize(for: .small), weight: emphasized ? .semibold : .medium)
         field.alignment = .center
         field.setContentCompressionResistancePriority(.required, for: .horizontal)
-        field.widthAnchor.constraint(equalToConstant: emphasized ? 30 : 28).isActive = true
+        field.widthAnchor.constraint(equalToConstant: emphasized ? 25 : 28).isActive = true
         return field
     }
 
