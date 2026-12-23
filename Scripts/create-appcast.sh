@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${VERSION:-1.0.1}"
+VERSION="${VERSION:-1.0.2}"
 BUILD_DIR="$ROOT_DIR/.build/package"
 ARCHIVE="$BUILD_DIR/MacMonView-$VERSION-arm64.zip"
 SPARKLE_BIN="$ROOT_DIR/.build/artifacts/sparkle/Sparkle/bin"
@@ -36,7 +36,7 @@ print(f'''<?xml version="1.0" encoding="utf-8"?>
       <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
       <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
       <pubDate>{html.escape(published)}</pubDate>
-      <description><![CDATA[<ul><li>CPU and GPU power readings in watts</li><li>Choose which metrics appear in the menu bar</li><li>Improved menu bar readability</li></ul>]]></description>
+      <description><![CDATA[<ul><li>New MacMonView application icon</li><li>CPU and GPU power readings in watts</li><li>Choose which metrics appear in the menu bar</li></ul>]]></description>
       <enclosure url="{html.escape(url, quote=True)}" sparkle:edSignature="{html.escape(signature, quote=True)}" length="{html.escape(length, quote=True)}" type="application/octet-stream" />
     </item>
   </channel>
