@@ -20,7 +20,12 @@ struct SamplePoint: Identifiable, Equatable {
 @Observable
 final class MonitorStore {
     private(set) var state: SamplingState = .starting
-    private(set) var latest: SamplePoint?
+    @ObservationIgnored var onLatestSampleChanged: ((SamplePoint?) -> Void)?
+    private(set) var latest: SamplePoint? {
+        didSet {
+            onLatestSampleChanged?(latest)
+        }
+    }
     private(set) var samples: [SamplePoint] = []
 
     func receive(_ sample: MacmonSample, at instant: ContinuousClock.Instant = .now) {

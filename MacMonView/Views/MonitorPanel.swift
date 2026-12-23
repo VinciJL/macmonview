@@ -28,10 +28,9 @@ struct MonitorPanel: View {
             }
             HStack {
                 Picker("Refresh", selection: $samplingIntervalMilliseconds) {
-                    Text("0.25 sec").tag(250)
-                    Text("0.5 sec").tag(500)
-                    Text("1 sec").tag(1_000)
-                    Text("2 sec").tag(2_000)
+                    ForEach(SamplingInterval.allCases, id: \.rawValue) { interval in
+                        Text(interval.title).tag(interval.rawValue)
+                    }
                 }
                 .labelsHidden()
                 .onChange(of: samplingIntervalMilliseconds) { _, value in

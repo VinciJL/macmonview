@@ -11,42 +11,32 @@ struct MacMonViewApp: App {
 }
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     private let store = MonitorStore()
     private var sampler: MacmonSampler!
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
-    private var refreshTimer: Timer?
-    private var cpuUtilizationLabel: NSTextField!
-    private var cpuTemperatureLabel: NSTextField!
-    private var gpuUtilizationLabel: NSTextField!
-    private var gpuTemperatureLabel: NSTextField!
+    private var displayedReadings: StatusItemReadings?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
-        sampler = MacmonSampler(store: store)
-        sampler.start()
-
-        statusItem = NSStatusBar.system.statusItem(withLength: 88)
-        configureStatusItemView()
+        sampler = MacmonSampler(store: store, intervalMilliseconds: SamplingInterval.saved.rawValue)
+        statusItem = NSStatusBar.system.statusItem(withLength: StatusItemReadings.itemWidth)
+        statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.target = self
         statusItem.button?.action = #selector(togglePopover)
+        updateStatusItem(with: nil)
 
         popover.behavior = .transient
         popover.contentSize = NSSize(width: 340, height: 560)
-        popover.contentViewController = NSHostingController(
-            rootView: StatusPopoverHost(store: store, sampler: sampler) {
-                NSApplication.shared.terminate(nil)
-            }
-        )
-
-        refreshTimer = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshStatusTitle() }
+        popover.delegate = self
+        store.onLatestSampleChanged = { [weak self] sample in
+            self?.updateStatusItem(with: sample)
         }
+        sampler.start()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        refreshTimer?.invalidate()
         sampler.stop()
     }
 
@@ -55,74 +45,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if popover.isShown {
             popover.performClose(nil)
         } else {
+            popover.contentViewController = NSHostingController(
+                rootView: StatusPopoverHost(store: store, sampler: sampler)
+            )
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
     }
 
-    private func configureStatusItemView() {
-        guard let button = statusItem.button else { return }
-        let grid = NSGridView(views: [
-            [makeCell("CPU", emphasized: true), makeCell("—%"), makeCell("—°")],
-            [makeCell("GPU", emphasized: true), makeCell("—%"), makeCell("—°")]
-        ])
-        grid.rowSpacing = 0
-        grid.columnSpacing = 2
-        grid.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(grid)
-        NSLayoutConstraint.activate([
-            grid.centerXAnchor.constraint(equalTo: button.centerXAnchor),
-            grid.centerYAnchor.constraint(equalTo: button.centerYAnchor),
-            grid.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 2),
-            grid.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -2)
-        ])
-        cpuUtilizationLabel = grid.cell(atColumnIndex: 1, rowIndex: 0).contentView as? NSTextField
-        gpuUtilizationLabel = grid.cell(atColumnIndex: 1, rowIndex: 1).contentView as? NSTextField
-        cpuTemperatureLabel = grid.cell(atColumnIndex: 2, rowIndex: 0).contentView as? NSTextField
-        gpuTemperatureLabel = grid.cell(atColumnIndex: 2, rowIndex: 1).contentView as? NSTextField
-        [cpuUtilizationLabel, gpuUtilizationLabel, cpuTemperatureLabel, gpuTemperatureLabel].forEach {
-            $0?.alignment = .center
-            $0?.widthAnchor.constraint(equalToConstant: 32).isActive = true
-        }
+    func popoverDidClose(_ notification: Notification) {
+        popover.contentViewController = nil
     }
 
-    private func makeCell(_ title: String, emphasized: Bool = false) -> NSTextField {
-        let field = NSTextField(labelWithString: title)
-        field.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize(for: .small), weight: emphasized ? .semibold : .medium)
-        field.alignment = .center
-        field.setContentCompressionResistancePriority(.required, for: .horizontal)
-        field.widthAnchor.constraint(equalToConstant: emphasized ? 25 : 28).isActive = true
-        return field
-    }
-
-    private func refreshStatusTitle() {
-        guard let sample = store.latest else { return }
-        cpuUtilizationLabel.stringValue = percent(sample.cpuUtilization)
-        gpuUtilizationLabel.stringValue = percent(sample.gpuUtilization)
-        cpuTemperatureLabel.stringValue = temperature(sample.cpuTemperatureC)
-        gpuTemperatureLabel.stringValue = temperature(sample.gpuTemperatureC)
-    }
-
-    private func percent(_ ratio: Double) -> String {
-        String(format: "%2d%%", Int((ratio * 100).rounded()))
-    }
-
-    private func temperature(_ value: Double?) -> String {
-        guard let value else { return "—°" }
-        return String(format: "%2d°", Int(value.rounded()))
+    private func updateStatusItem(with sample: SamplePoint?) {
+        let readings = StatusItemReadings(sample: sample)
+        guard readings != displayedReadings, let button = statusItem.button else { return }
+        displayedReadings = readings
+        button.image = readings.makeImage()
+        button.setAccessibilityLabel(readings.accessibilityLabel)
     }
 }
 
 private struct StatusPopoverHost: View {
-    @AppStorage("samplingIntervalMilliseconds") private var samplingIntervalMilliseconds = 500
+    @AppStorage(SamplingInterval.preferenceKey) private var samplingIntervalMilliseconds = SamplingInterval.normal.rawValue
     @Bindable var store: MonitorStore
     let sampler: MacmonSampler
-    let quit: () -> Void
 
     var body: some View {
         MonitorPanel(store: store, samplingIntervalMilliseconds: $samplingIntervalMilliseconds) { value in
             sampler.setInterval(milliseconds: value)
         } quit: {
-            quit()
+            NSApplication.shared.terminate(nil)
         }
     }
 }

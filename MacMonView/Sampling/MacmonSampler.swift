@@ -21,7 +21,7 @@ final class MacmonSampler {
     private var workspaceObservers: [NSObjectProtocol] = []
     private var intervalMilliseconds: Int
 
-    init(store: MonitorStore, intervalMilliseconds: Int = 500) {
+    init(store: MonitorStore, intervalMilliseconds: Int) {
         self.store = store
         self.intervalMilliseconds = intervalMilliseconds
         let center = NSWorkspace.shared.notificationCenter
@@ -52,7 +52,7 @@ final class MacmonSampler {
     }
 
     func setInterval(milliseconds: Int) {
-        guard [250, 500, 1_000, 2_000].contains(milliseconds), milliseconds != intervalMilliseconds else { return }
+        guard SamplingInterval(rawValue: milliseconds) != nil, milliseconds != intervalMilliseconds else { return }
         intervalMilliseconds = milliseconds
         retryDelay = .seconds(1)
         guard process != nil else { launch(); return }
