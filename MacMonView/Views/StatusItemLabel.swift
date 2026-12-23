@@ -5,12 +5,10 @@ struct StatusItemLabel: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Image(systemName: "thermometer.medium")
-                .foregroundStyle(.secondary)
             metric("CPU", temperature: sample?.cpuTemperatureC, utilization: sample?.cpuUtilization)
             metric("GPU", temperature: sample?.gpuTemperatureC, utilization: sample?.gpuUtilization)
         }
-        .font(.system(.caption, design: .monospaced))
+        .font(.system(.caption, design: .monospaced).weight(.medium))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }
