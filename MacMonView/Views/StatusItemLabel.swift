@@ -4,26 +4,21 @@ struct StatusItemLabel: View {
     let sample: SamplePoint?
 
     var body: some View {
-        HStack(spacing: 8) {
-            metric("CPU", temperature: sample?.cpuTemperatureC, utilization: sample?.cpuUtilization)
-            metric("GPU", temperature: sample?.gpuTemperatureC, utilization: sample?.gpuUtilization)
-        }
-        .font(.system(.caption, design: .monospaced).weight(.medium))
+        Text(statusText)
+            .font(.system(.caption, design: .monospaced).weight(.semibold))
+            .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
+    }
+
+    private var statusText: String {
+        guard let sample else { return "CPU — —  GPU — —" }
+        return "CPU \(formatPercent(sample.cpuUtilization)) \(formatTemperature(sample.cpuTemperatureC))  GPU \(formatPercent(sample.gpuUtilization)) \(formatTemperature(sample.gpuTemperatureC))"
     }
 
     private var accessibilityText: String {
         guard let sample else { return "MacMonView, collecting system metrics" }
         return "CPU \(formatPercent(sample.cpuUtilization)), \(formatTemperature(sample.cpuTemperatureC)); GPU \(formatPercent(sample.gpuUtilization)), \(formatTemperature(sample.gpuTemperatureC))"
-    }
-
-    private func metric(_ name: String, temperature: Double?, utilization: Double?) -> some View {
-        HStack(spacing: 3) {
-            Text(name).fontWeight(.semibold)
-            Text(formatPercent(utilization))
-            Text(formatTemperature(temperature))
-        }
     }
 }
 
