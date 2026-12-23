@@ -1,5 +1,6 @@
 import Foundation
 import OSLog
+import AppKit
 
 @MainActor
 final class MacmonSampler {
@@ -16,13 +17,23 @@ final class MacmonSampler {
     private var outputBuffer = Data()
     private var discardingOversizedLine = false
     private var stopping = false
+    private var isSleeping = false
+    private var workspaceObservers: [NSObjectProtocol] = []
 
     init(store: MonitorStore) {
         self.store = store
+        let center = NSWorkspace.shared.notificationCenter
+        workspaceObservers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.prepareForSleep() }
+        })
+        workspaceObservers.append(center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.resumeAfterWake() }
+        })
     }
 
     func start() {
         stopping = false
+        isSleeping = false
         launch()
     }
 
@@ -39,10 +50,13 @@ final class MacmonSampler {
     }
 
     private func launch() {
-        guard !stopping, process == nil else { return }
+        guard !stopping, !isSleeping, process == nil else { return }
         store.markStarting()
-        let executable = Bundle.main.url(forResource: "macmon", withExtension: nil, subdirectory: "Helpers")
-            ?? URL(fileURLWithPath: "/opt/homebrew/bin/macmon")
+        let bundledExecutable = Bundle.main.bundleURL
+            .appendingPathComponent("Contents/Helpers/macmon")
+        let executable = FileManager.default.isExecutableFile(atPath: bundledExecutable.path)
+            ? bundledExecutable
+            : URL(fileURLWithPath: "/opt/homebrew/bin/macmon")
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
@@ -89,6 +103,32 @@ final class MacmonSampler {
             logger.error("Could not start bundled macmon: \(error.localizedDescription, privacy: .public)")
             scheduleRetry(reason: "macmon could not start")
         }
+    }
+
+    private func prepareForSleep() {
+        isSleeping = true
+        retryTask?.cancel()
+        staleTask?.cancel()
+        if let process {
+            process.terminationHandler = nil
+            process.terminate()
+            self.process = nil
+            stdoutHandle?.readabilityHandler = nil
+            stderrHandle?.readabilityHandler = nil
+            stdoutHandle = nil
+            stderrHandle = nil
+            outputBuffer.removeAll(keepingCapacity: true)
+            runID = UUID()
+        }
+        store.markStarting()
+    }
+
+    private func resumeAfterWake() {
+        guard isSleeping else { return }
+        isSleeping = false
+        lastSampleAt = nil
+        retryDelay = .seconds(1)
+        launch()
     }
 
     private func consume(_ data: Data, run: UUID) {
