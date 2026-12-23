@@ -21,6 +21,7 @@ cp "$BIN_PATH/MacMonView" "$APP/Contents/MacOS/MacMonView"
 ditto "$ROOT_DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 tar -xOzf "$ARCHIVE" macmon > "$APP/Contents/Helpers/macmon"
 tar -xOzf "$ARCHIVE" LICENSE > "$APP/Contents/Resources/macmon-LICENSE.txt"
+cp "$ROOT_DIR/.build/checkouts/sparkle/LICENSE" "$APP/Contents/Resources/Sparkle-LICENSE.txt"
 chmod 755 "$APP/Contents/MacOS/MacMonView" "$APP/Contents/Helpers/macmon"
 
 cat > "$APP/Contents/Info.plist" <<PLIST

@@ -23,7 +23,7 @@ VERSION=1.0.0 Scripts/package-app.sh
 VERSION=1.0.0 Scripts/create-appcast.sh
 ```
 
-The packaging script downloads the pinned arm64 `macmon` release and verifies its SHA-256 checksum. It embeds the upstream MIT license in the application. Sparkle's update signing key is generated once by Sparkle's `generate_keys` tool and kept in the local Keychain. Never publish a private key or signing environment secrets.
+The packaging script downloads the pinned arm64 `macmon` release and verifies its SHA-256 checksum. It embeds the upstream MIT licenses for both `macmon` and Sparkle in the application. Sparkle's update signing key is generated once by Sparkle's `generate_keys` tool and kept in the local Keychain. Never publish a private key or signing environment secrets.
 
 ## Upstream components
 
