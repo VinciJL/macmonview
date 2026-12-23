@@ -19,9 +19,11 @@ final class MacmonSampler {
     private var stopping = false
     private var isSleeping = false
     private var workspaceObservers: [NSObjectProtocol] = []
+    private var intervalMilliseconds: Int
 
-    init(store: MonitorStore) {
+    init(store: MonitorStore, intervalMilliseconds: Int = 500) {
         self.store = store
+        self.intervalMilliseconds = intervalMilliseconds
         let center = NSWorkspace.shared.notificationCenter
         workspaceObservers.append(center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.prepareForSleep() }
@@ -49,6 +51,29 @@ final class MacmonSampler {
         stderrHandle = nil
     }
 
+    func setInterval(milliseconds: Int) {
+        guard [250, 500, 1_000, 2_000].contains(milliseconds), milliseconds != intervalMilliseconds else { return }
+        intervalMilliseconds = milliseconds
+        retryDelay = .seconds(1)
+        guard process != nil else { launch(); return }
+        let previousRun = runID
+        process?.terminationHandler = nil
+        process?.terminate()
+        process = nil
+        stdoutHandle?.readabilityHandler = nil
+        stderrHandle?.readabilityHandler = nil
+        stdoutHandle = nil
+        stderrHandle = nil
+        runID = UUID()
+        store.markStarting()
+        retryTask?.cancel()
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled, let self, self.runID != previousRun else { return }
+            self.launch()
+        }
+    }
+
     private func launch() {
         guard !stopping, !isSleeping, process == nil else { return }
         store.markStarting()
@@ -61,7 +86,7 @@ final class MacmonSampler {
         let output = Pipe()
         let errors = Pipe()
         child.executableURL = executable
-        child.arguments = ["pipe", "--interval", "1000", "--samples", "0"]
+        child.arguments = ["pipe", "--interval", String(intervalMilliseconds), "--samples", "0"]
         child.standardOutput = output
         child.standardError = errors
         let currentRun = UUID()

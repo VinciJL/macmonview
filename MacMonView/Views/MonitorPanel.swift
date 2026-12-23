@@ -2,6 +2,8 @@ import SwiftUI
 
 struct MonitorPanel: View {
     @Bindable var store: MonitorStore
+    @Binding var samplingIntervalMilliseconds: Int
+    let setSamplingInterval: (Int) -> Void
     let quit: () -> Void
 
     var body: some View {
@@ -25,6 +27,16 @@ struct MonitorPanel: View {
                 }
             }
             HStack {
+                Picker("Refresh", selection: $samplingIntervalMilliseconds) {
+                    Text("0.25 sec").tag(250)
+                    Text("0.5 sec").tag(500)
+                    Text("1 sec").tag(1_000)
+                    Text("2 sec").tag(2_000)
+                }
+                .labelsHidden()
+                .onChange(of: samplingIntervalMilliseconds) { _, value in
+                    setSamplingInterval(value)
+                }
                 if store.latest != nil {
                     Text("Updated just now")
                         .font(.caption2).foregroundStyle(.secondary)
