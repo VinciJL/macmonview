@@ -2,6 +2,8 @@
 
 MacMonView shows live CPU and GPU temperature and utilization in the macOS menu bar. Open its popover for current readings, recent trends, and a configurable sampling interval. It runs as a menu bar utility and bundles the pinned `macmon` helper.
 
+MacMonView is distributed under the [MIT License](LICENSE).
+
 ## Download
 
 Get the latest release from [GitHub Releases](https://github.com/VinciJL/macmonview/releases/latest). The first release supports Apple silicon Macs running macOS 27 or later. Open the DMG and drag MacMonView into Applications.
