@@ -4,6 +4,7 @@ struct MonitorPanel: View {
     @Bindable var store: MonitorStore
     @Binding var samplingIntervalMilliseconds: Int
     let setSamplingInterval: (Int) -> Void
+    let checkForUpdates: () -> Void
     let quit: () -> Void
 
     var body: some View {
@@ -43,6 +44,12 @@ struct MonitorPanel: View {
                 Spacer()
                 Button("Quit MacMonView", action: quit)
                     .keyboardShortcut("q", modifiers: .command)
+            }
+            HStack {
+                Button("Check for Updates…", action: checkForUpdates)
+                Spacer()
+                Text("Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+                    .font(.caption2).foregroundStyle(.tertiary)
             }
         }
         .padding(16)

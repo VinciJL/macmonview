@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 @main
@@ -12,6 +13,11 @@ struct MacMonViewApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+    private let updaterController = SPUStandardUpdaterController(
+        startingUpdater: true,
+        updaterDelegate: nil,
+        userDriverDelegate: nil
+    )
     private let store = MonitorStore()
     private var sampler: MacmonSampler!
     private var statusItem: NSStatusItem!
@@ -46,7 +52,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             popover.performClose(nil)
         } else {
             popover.contentViewController = NSHostingController(
-                rootView: StatusPopoverHost(store: store, sampler: sampler)
+                rootView: StatusPopoverHost(
+                    store: store,
+                    sampler: sampler,
+                    checkForUpdates: { [weak self] in
+                        self?.updaterController.checkForUpdates(nil)
+                    }
+                )
             )
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         }
@@ -69,10 +81,13 @@ private struct StatusPopoverHost: View {
     @AppStorage(SamplingInterval.preferenceKey) private var samplingIntervalMilliseconds = SamplingInterval.normal.rawValue
     @Bindable var store: MonitorStore
     let sampler: MacmonSampler
+    let checkForUpdates: () -> Void
 
     var body: some View {
         MonitorPanel(store: store, samplingIntervalMilliseconds: $samplingIntervalMilliseconds) { value in
             sampler.setInterval(milliseconds: value)
+        } checkForUpdates: {
+            checkForUpdates()
         } quit: {
             NSApplication.shared.terminate(nil)
         }

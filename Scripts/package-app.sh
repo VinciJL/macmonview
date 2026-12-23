@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${VERSION:-0.1.4}"
+VERSION="${VERSION:-1.0.0}"
 BUILD_DIR="$ROOT_DIR/.build/package"
 APP="$BUILD_DIR/MacMonView.app"
 ARCHIVE="$BUILD_DIR/macmon-v0.12.3-aarch64-apple-darwin.tar.gz"
@@ -16,8 +16,9 @@ DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}" swi
 BIN_PATH="$(DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}" swift build --package-path "$ROOT_DIR" -c release --show-bin-path)"
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Helpers" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 cp "$BIN_PATH/MacMonView" "$APP/Contents/MacOS/MacMonView"
+ditto "$ROOT_DIR/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" "$APP/Contents/Frameworks/Sparkle.framework"
 tar -xOzf "$ARCHIVE" macmon > "$APP/Contents/Helpers/macmon"
 tar -xOzf "$ARCHIVE" LICENSE > "$APP/Contents/Resources/macmon-LICENSE.txt"
 chmod 755 "$APP/Contents/MacOS/MacMonView" "$APP/Contents/Helpers/macmon"
@@ -34,11 +35,17 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>CFBundleVersion</key><string>$VERSION</string>
 <key>LSMinimumSystemVersion</key><string>27.0</string>
 <key>LSUIElement</key><true/>
+<key>SUFeedURL</key><string>https://github.com/VinciJL/macmonview/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>G7WnCQJdeCfRtMoC162SXSwbRh4l+XYjUR1uGtyJEhQ=</string>
+<key>SUEnableAutomaticChecks</key><true/>
 </dict></plist>
 PLIST
 
 codesign --force --sign - --options runtime "$APP/Contents/Helpers/macmon"
-codesign --force --sign - --options runtime "$APP"
+# Keep Sparkle's framework signature intact and allow it to load inside this
+# locally ad-hoc-signed bundle. A Developer ID release should use the normal
+# hardened runtime and sign all nested code with the same team identity.
+codesign --force --sign - "$APP"
 codesign --verify --deep --strict "$APP"
 
 mkdir -p "$BUILD_DIR/dmg-root"
@@ -48,3 +55,5 @@ rm -f "$BUILD_DIR/dmg-root/Applications"
 ln -s /Applications "$BUILD_DIR/dmg-root/Applications"
 hdiutil create -volname "MacMonView $VERSION" -srcfolder "$BUILD_DIR/dmg-root" -ov -format UDZO "$BUILD_DIR/MacMonView-$VERSION-arm64.dmg"
 echo "Created $BUILD_DIR/MacMonView-$VERSION-arm64.dmg (ad hoc signed, not notarized)"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$BUILD_DIR/MacMonView-$VERSION-arm64.zip"
+echo "Created $BUILD_DIR/MacMonView-$VERSION-arm64.zip (Sparkle update archive)"
