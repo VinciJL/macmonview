@@ -12,6 +12,8 @@ struct SamplePoint: Identifiable, Equatable {
     let receivedAt: ContinuousClock.Instant
     let cpuTemperatureC: Double?
     let gpuTemperatureC: Double?
+    let cpuPowerW: Double?
+    let gpuPowerW: Double?
     let cpuUtilization: Double
     let gpuUtilization: Double
 }
@@ -33,6 +35,8 @@ final class MonitorStore {
             receivedAt: instant,
             cpuTemperatureC: sample.cpuTemperatureC,
             gpuTemperatureC: sample.gpuTemperatureC,
+            cpuPowerW: sample.cpuPowerW,
+            gpuPowerW: sample.gpuPowerW,
             cpuUtilization: sample.cpuActiveRatio,
             gpuUtilization: sample.gpuActiveRatio
         )

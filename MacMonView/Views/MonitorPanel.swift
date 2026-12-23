@@ -3,7 +3,11 @@ import SwiftUI
 struct MonitorPanel: View {
     @Bindable var store: MonitorStore
     @Binding var samplingIntervalMilliseconds: Int
+    @Binding var showUtilization: Bool
+    @Binding var showTemperature: Bool
+    @Binding var showPower: Bool
     let setSamplingInterval: (Int) -> Void
+    let displayOptionsChanged: () -> Void
     let checkForUpdates: () -> Void
     let quit: () -> Void
 
@@ -17,6 +21,19 @@ struct MonitorPanel: View {
                     .foregroundStyle(stateColor)
             }
             currentValues
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Menu bar items").font(.subheadline.weight(.medium))
+                HStack(spacing: 12) {
+                    Toggle("Usage", isOn: $showUtilization)
+                    Toggle("Temp", isOn: $showTemperature)
+                    Toggle("Power", isOn: $showPower)
+                }
+                .font(.caption)
+                .toggleStyle(.checkbox)
+                .onChange(of: showUtilization) { _, _ in displayOptionsChanged() }
+                .onChange(of: showTemperature) { _, _ in displayOptionsChanged() }
+                .onChange(of: showPower) { _, _ in displayOptionsChanged() }
+            }
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Temperature").font(.subheadline.weight(.medium))
@@ -62,18 +79,20 @@ struct MonitorPanel: View {
                 Text("Device").foregroundStyle(.secondary)
                 Text("Temperature").foregroundStyle(.secondary)
                 Text("Usage").foregroundStyle(.secondary)
+                Text("Power").foregroundStyle(.secondary)
             }.font(.caption)
-            row("CPU", temperature: store.latest?.cpuTemperatureC, utilization: store.latest?.cpuUtilization)
-            row("GPU", temperature: store.latest?.gpuTemperatureC, utilization: store.latest?.gpuUtilization)
+            row("CPU", temperature: store.latest?.cpuTemperatureC, utilization: store.latest?.cpuUtilization, power: store.latest?.cpuPowerW)
+            row("GPU", temperature: store.latest?.gpuTemperatureC, utilization: store.latest?.gpuUtilization, power: store.latest?.gpuPowerW)
         }
         .font(.system(.body, design: .monospaced))
     }
 
-    private func row(_ name: String, temperature: Double?, utilization: Double?) -> some View {
+    private func row(_ name: String, temperature: Double?, utilization: Double?, power: Double?) -> some View {
         GridRow {
             Text(name).fontWeight(.semibold)
             Text(formatTemperature(temperature) + (temperature == nil ? "" : "C"))
             Text(formatPercent(utilization))
+            Text(formatPower(power))
         }
     }
 

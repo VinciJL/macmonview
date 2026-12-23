@@ -27,14 +27,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         sampler = MacmonSampler(store: store, intervalMilliseconds: SamplingInterval.saved.rawValue)
-        statusItem = NSStatusBar.system.statusItem(withLength: StatusItemReadings.itemWidth)
+        statusItem = NSStatusBar.system.statusItem(withLength: StatusItemReadings.itemWidth(for: .saved))
         statusItem.button?.imagePosition = .imageOnly
         statusItem.button?.target = self
         statusItem.button?.action = #selector(togglePopover)
         updateStatusItem(with: nil)
 
         popover.behavior = .transient
-        popover.contentSize = NSSize(width: 340, height: 560)
+        popover.contentSize = NSSize(width: 340, height: 610)
         popover.delegate = self
         store.onLatestSampleChanged = { [weak self] sample in
             self?.updateStatusItem(with: sample)
@@ -57,6 +57,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
                     sampler: sampler,
                     checkForUpdates: { [weak self] in
                         self?.updaterController.checkForUpdates(nil)
+                    },
+                    onDisplayOptionsChanged: { [weak self] in
+                        guard let self else { return }
+                        self.updateStatusItem(with: self.store.latest)
                     }
                 )
             )
@@ -69,9 +73,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
     }
 
     private func updateStatusItem(with sample: SamplePoint?) {
-        let readings = StatusItemReadings(sample: sample)
+        let readings = StatusItemReadings(sample: sample, options: .saved)
         guard readings != displayedReadings, let button = statusItem.button else { return }
         displayedReadings = readings
+        statusItem.length = StatusItemReadings.itemWidth(for: .saved)
         button.image = readings.makeImage()
         button.setAccessibilityLabel(readings.accessibilityLabel)
     }
@@ -79,13 +84,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
 
 private struct StatusPopoverHost: View {
     @AppStorage(SamplingInterval.preferenceKey) private var samplingIntervalMilliseconds = SamplingInterval.normal.rawValue
+    @AppStorage(StatusItemDisplayOptions.utilizationKey) private var showUtilization = true
+    @AppStorage(StatusItemDisplayOptions.temperatureKey) private var showTemperature = true
+    @AppStorage(StatusItemDisplayOptions.powerKey) private var showPower = true
     @Bindable var store: MonitorStore
     let sampler: MacmonSampler
     let checkForUpdates: () -> Void
+    let onDisplayOptionsChanged: () -> Void
 
     var body: some View {
-        MonitorPanel(store: store, samplingIntervalMilliseconds: $samplingIntervalMilliseconds) { value in
+        MonitorPanel(
+            store: store,
+            samplingIntervalMilliseconds: $samplingIntervalMilliseconds,
+            showUtilization: $showUtilization,
+            showTemperature: $showTemperature,
+            showPower: $showPower
+        ) { value in
             sampler.setInterval(milliseconds: value)
+        } displayOptionsChanged: {
+            onDisplayOptionsChanged()
         } checkForUpdates: {
             checkForUpdates()
         } quit: {

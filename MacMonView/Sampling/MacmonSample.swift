@@ -6,11 +6,15 @@ struct MacmonSample: Decodable, Equatable {
     let gpuActiveRatio: Double
     let cpuTemperatureC: Double?
     let gpuTemperatureC: Double?
+    let cpuPowerW: Double?
+    let gpuPowerW: Double?
 
     private enum CodingKeys: String, CodingKey {
         case timestamp
         case cpuActiveRatio = "cpu_active_ratio"
         case gpuActiveRatio = "gpu_active_ratio"
+        case cpuPowerW = "cpu_power"
+        case gpuPowerW = "gpu_power"
         case temp
     }
 
@@ -24,6 +28,8 @@ struct MacmonSample: Decodable, Equatable {
         timestamp = try container.decodeIfPresent(String.self, forKey: .timestamp)
         cpuActiveRatio = try Self.validRatio(container.decode(Double.self, forKey: .cpuActiveRatio))
         gpuActiveRatio = try Self.validRatio(container.decode(Double.self, forKey: .gpuActiveRatio))
+        cpuPowerW = Self.validPower(try container.decodeIfPresent(Double.self, forKey: .cpuPowerW))
+        gpuPowerW = Self.validPower(try container.decodeIfPresent(Double.self, forKey: .gpuPowerW))
 
         let temperatures = try container.nestedContainer(keyedBy: TemperatureKeys.self, forKey: .temp)
         cpuTemperatureC = try Self.validTemperature(temperatures.decodeIfPresent(Double.self, forKey: .cpuTemperatureC))
@@ -42,6 +48,11 @@ struct MacmonSample: Decodable, Equatable {
         guard value.isFinite, (-20...150).contains(value) else {
             throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Temperature is outside the supported range."))
         }
+        return value
+    }
+
+    private static func validPower(_ value: Double?) -> Double? {
+        guard let value, value.isFinite, (0...1_000).contains(value) else { return nil }
         return value
     }
 }
