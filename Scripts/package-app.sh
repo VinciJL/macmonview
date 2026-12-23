@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${VERSION:-0.1.0}"
+VERSION="${VERSION:-0.1.1}"
 BUILD_DIR="$ROOT_DIR/.build/package"
 APP="$BUILD_DIR/MacMonView.app"
 ARCHIVE="$BUILD_DIR/macmon-v0.12.3-aarch64-apple-darwin.tar.gz"
