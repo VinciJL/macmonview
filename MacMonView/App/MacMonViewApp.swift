@@ -27,7 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sampler = MacmonSampler(store: store)
         sampler.start()
 
-        statusItem = NSStatusBar.system.statusItem(withLength: 92)
+        statusItem = NSStatusBar.system.statusItem(withLength: 112)
         configureStatusItemView()
         statusItem.button?.target = self
         statusItem.button?.action = #selector(togglePopover)
@@ -62,9 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func configureStatusItemView() {
         guard let button = statusItem.button else { return }
         let grid = NSGridView(views: [
-            [makeCell("CPU", emphasized: true), makeCell("GPU", emphasized: true)],
-            [makeCell("—%"), makeCell("—%")],
-            [makeCell("—°"), makeCell("—°")]
+            [makeCell("CPU", emphasized: true), makeCell("—%"), makeCell("—°")],
+            [makeCell("GPU", emphasized: true), makeCell("—%"), makeCell("—°")]
         ])
         grid.rowSpacing = 0
         grid.columnSpacing = 5
@@ -76,10 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             grid.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 2),
             grid.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -2)
         ])
-        cpuUtilizationLabel = grid.cell(atColumnIndex: 0, rowIndex: 1).contentView as? NSTextField
+        cpuUtilizationLabel = grid.cell(atColumnIndex: 1, rowIndex: 0).contentView as? NSTextField
         gpuUtilizationLabel = grid.cell(atColumnIndex: 1, rowIndex: 1).contentView as? NSTextField
-        cpuTemperatureLabel = grid.cell(atColumnIndex: 0, rowIndex: 2).contentView as? NSTextField
-        gpuTemperatureLabel = grid.cell(atColumnIndex: 1, rowIndex: 2).contentView as? NSTextField
+        cpuTemperatureLabel = grid.cell(atColumnIndex: 2, rowIndex: 0).contentView as? NSTextField
+        gpuTemperatureLabel = grid.cell(atColumnIndex: 2, rowIndex: 1).contentView as? NSTextField
         [cpuUtilizationLabel, gpuUtilizationLabel, cpuTemperatureLabel, gpuTemperatureLabel].forEach {
             $0?.alignment = .center
             $0?.widthAnchor.constraint(equalToConstant: 32).isActive = true
@@ -91,7 +90,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         field.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize(for: .small), weight: emphasized ? .semibold : .medium)
         field.alignment = .center
         field.setContentCompressionResistancePriority(.required, for: .horizontal)
-        field.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        field.widthAnchor.constraint(equalToConstant: emphasized ? 30 : 28).isActive = true
         return field
     }
 
