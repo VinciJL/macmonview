@@ -17,15 +17,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
     private var refreshTimer: Timer?
+    private var cpuUtilizationLabel: NSTextField!
+    private var cpuTemperatureLabel: NSTextField!
+    private var gpuUtilizationLabel: NSTextField!
+    private var gpuTemperatureLabel: NSTextField!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         sampler = MacmonSampler(store: store)
         sampler.start()
 
-        statusItem = NSStatusBar.system.statusItem(withLength: 250)
-        statusItem.button?.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize(for: .small), weight: .medium)
-        statusItem.button?.title = Self.statusTitle(for: nil)
+        statusItem = NSStatusBar.system.statusItem(withLength: 92)
+        configureStatusItemView()
         statusItem.button?.target = self
         statusItem.button?.action = #selector(togglePopover)
 
@@ -56,22 +59,57 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    private func configureStatusItemView() {
+        guard let button = statusItem.button else { return }
+        let grid = NSGridView(views: [
+            [makeCell("CPU", emphasized: true), makeCell("GPU", emphasized: true)],
+            [makeCell("—%"), makeCell("—%")],
+            [makeCell("—°"), makeCell("—°")]
+        ])
+        grid.rowSpacing = 0
+        grid.columnSpacing = 5
+        grid.translatesAutoresizingMaskIntoConstraints = false
+        button.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.centerXAnchor.constraint(equalTo: button.centerXAnchor),
+            grid.centerYAnchor.constraint(equalTo: button.centerYAnchor),
+            grid.leadingAnchor.constraint(greaterThanOrEqualTo: button.leadingAnchor, constant: 2),
+            grid.trailingAnchor.constraint(lessThanOrEqualTo: button.trailingAnchor, constant: -2)
+        ])
+        cpuUtilizationLabel = grid.cell(atColumnIndex: 0, rowIndex: 1).contentView as? NSTextField
+        gpuUtilizationLabel = grid.cell(atColumnIndex: 1, rowIndex: 1).contentView as? NSTextField
+        cpuTemperatureLabel = grid.cell(atColumnIndex: 0, rowIndex: 2).contentView as? NSTextField
+        gpuTemperatureLabel = grid.cell(atColumnIndex: 1, rowIndex: 2).contentView as? NSTextField
+        [cpuUtilizationLabel, gpuUtilizationLabel, cpuTemperatureLabel, gpuTemperatureLabel].forEach {
+            $0?.alignment = .center
+            $0?.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        }
+    }
+
+    private func makeCell(_ title: String, emphasized: Bool = false) -> NSTextField {
+        let field = NSTextField(labelWithString: title)
+        field.font = .monospacedSystemFont(ofSize: NSFont.systemFontSize(for: .small), weight: emphasized ? .semibold : .medium)
+        field.alignment = .center
+        field.setContentCompressionResistancePriority(.required, for: .horizontal)
+        field.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        return field
+    }
+
     private func refreshStatusTitle() {
-        statusItem.button?.title = Self.statusTitle(for: store.latest)
+        guard let sample = store.latest else { return }
+        cpuUtilizationLabel.stringValue = percent(sample.cpuUtilization)
+        gpuUtilizationLabel.stringValue = percent(sample.gpuUtilization)
+        cpuTemperatureLabel.stringValue = temperature(sample.cpuTemperatureC)
+        gpuTemperatureLabel.stringValue = temperature(sample.gpuTemperatureC)
     }
 
-    private static func statusTitle(for sample: SamplePoint?) -> String {
-        guard let sample else { return "CPU   —%  —°   GPU   —%  —°" }
-        let cpuUtilization = String(format: "%3d%%", Int((sample.cpuUtilization * 100).rounded()))
-        let gpuUtilization = String(format: "%3d%%", Int((sample.gpuUtilization * 100).rounded()))
-        let cpuTemperature = temperature(sample.cpuTemperatureC)
-        let gpuTemperature = temperature(sample.gpuTemperatureC)
-        return "CPU \(cpuUtilization) \(cpuTemperature)   GPU \(gpuUtilization) \(gpuTemperature)"
+    private func percent(_ ratio: Double) -> String {
+        String(format: "%2d%%", Int((ratio * 100).rounded()))
     }
 
-    private static func temperature(_ value: Double?) -> String {
-        guard let value else { return " --°" }
-        return String(format: "%3d°", Int(value.rounded()))
+    private func temperature(_ value: Double?) -> String {
+        guard let value else { return "—°" }
+        return String(format: "%2d°", Int(value.rounded()))
     }
 }
 
