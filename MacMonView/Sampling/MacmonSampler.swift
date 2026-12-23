@@ -61,7 +61,7 @@ final class MacmonSampler {
         let output = Pipe()
         let errors = Pipe()
         child.executableURL = executable
-        child.arguments = ["pipe", "--interval", "2000", "--samples", "0"]
+        child.arguments = ["pipe", "--interval", "1000", "--samples", "0"]
         child.standardOutput = output
         child.standardError = errors
         let currentRun = UUID()
